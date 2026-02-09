@@ -14,7 +14,7 @@ def test_login_and_read_movies_cookie():
     # 1. Login
     response = client.post(
         "/token",
-        data={"username": "admin", "password": "1234"}
+        json={"username": "admin", "password": "1234"}
     )
     assert response.status_code == 200
     assert "access_token" in response.cookies

@@ -1,5 +1,4 @@
 from fastapi import Depends, FastAPI, HTTPException, status, Response, Request
-from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import timedelta
@@ -48,16 +47,16 @@ async def get_current_user(request: Request):
     return token_data
 
 @app.post("/token")
-async def login_for_access_token(response: Response, form_data: OAuth2PasswordRequestForm = Depends()):
+async def login_for_access_token(response: Response, user_login: schemas.UserLogin):
     # Mock user verification
-    if form_data.username != "admin" or form_data.password != "1234":
+    if user_login.username != "admin" or user_login.password != "1234":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
         )
     access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = auth.create_access_token(
-        data={"sub": form_data.username}, expires_delta=access_token_expires
+        data={"sub": user_login.username}, expires_delta=access_token_expires
     )
     
     # Set HttpOnly cookie
@@ -70,6 +69,10 @@ async def login_for_access_token(response: Response, form_data: OAuth2PasswordRe
         max_age=auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     )
     return {"message": "Login successful"}
+
+@app.get("/users/me", response_model=schemas.TokenData)
+async def read_users_me(current_user: schemas.TokenData = Depends(get_current_user)):
+    return current_user
 
 @app.post("/logout")
 async def logout(response: Response):
